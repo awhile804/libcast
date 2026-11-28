@@ -1,0 +1,22 @@
+/** Sample Libcast-style political monologue for offline demo. */
+export const SAMPLE_TITLE = 'Libcast — Who Owns the Microphone?'
+
+export const SAMPLE_SCRIPT = `Friends, welcome back to Libcast. Tonight I want to talk about something quieter than the headlines and louder than the cable scream: who gets to own the microphone in a free society.
+
+We keep being told that speech is freer than ever. More platforms. More posts. More voices. But look closely at the last decade and you will notice a different pattern. The public square did not expand. It consolidated. A handful of companies, a handful of campus bureaucracies, and a handful of prestige newsrooms began deciding which arguments were allowed to arrive fully dressed and which ones had to sneak in through the side door.
+
+Here is the story as I see it. First came the soft rules. Community guidelines. Brand safety. Trust and safety councils. None of that sounds like censorship if you say it quickly. Then came the harder habits. Shadow throttling. Demonetization for wrongthink. Academic panels that treat dissent as a hygiene problem. Journalists who confuse their own moral certainty with reporting. Ordinary people learned the lesson without anyone mailing them a memo: some ideas are expensive to speak out loud.
+
+So let me map the argument before we go further. I am not claiming every private company must host every rant. I am claiming something sharper. When a small set of institutions gatekeep nearly every serious conversation about elections, public health, war, crime, and sex, they are not just moderating content. They are shaping the Overton window that the rest of us have to live inside. That is a political power, whether or not it wears a government badge.
+
+Consider the evidence. During the pandemic, dissenting scientists were not merely criticized. They were sandboxed. Lab-leak talk was treated as conspiracy until it was not. School closures were framed as compassion while the tradeoffs for working-class kids were treated as impolite. On crime, we watched cities experiment with soft-on-offense theories while retail theft and street disorder became background noise for people who could not move to safer zip codes. On elections, skepticism was often handled as pathology rather than argument. You do not need to agree with every skeptic to see the institutional reflex: first contain, then moralize, then forget to apologize when the containment was wrong.
+
+And this is not only a left problem, though the prestige left has held most of the cultural high ground. There is a right-wing temptation too: replace one orthodoxy with another, punish the wrong jokes, treat every university as an enemy fortress instead of a contested institution. Illiberalism does not become noble because your side finally holds the whistle. The test is whether you want a society where persuasion can still beat prestige.
+
+Now the counterarguments. People say private platforms can set any rules they want. Fine, as far as property goes. But when those platforms function as the town square, and when they coordinate with government pressure, the bright line between private preference and public coercion gets muddy fast. Others say misinformation is dangerous. Of course it is. So is institutional arrogance. The cure for bad speech in an open society has always been better speech, sharper journalism, and audiences that grow up. Outsourcing truth to a committee is how you get brittle consensus and quiet resentment.
+
+What about civility? I am for civility. I am against using civility as a silencer. A democracy that cannot hear angry, half-formed, or unpopular claims will not stay a democracy for long. It will become a manners regime with police powers waiting in the wings.
+
+So where does that leave us? Demand transparency from platforms. Support competing institutions instead of one prestige monoculture. Defend the right of scientists, comedians, parents, and journalists to be wrong in public without career annihilation. Teach your kids that disagreement is not violence. And for those of us with a microphone, however small: use it. Say the true thing before it is fashionable. Say it carefully. Say it again tomorrow.
+
+That is the close. Liberty is not a mood. It is a practice. If the people who own the loudest rooms decide which questions are respectable, then the rest of us are not participants in a republic. We are an audience. Libcast exists because I refuse that deal. Thanks for listening. Think for yourself. And I will see you next week.`

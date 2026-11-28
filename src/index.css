@@ -1,0 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Syne:wght@700;800&display=swap');
+
+:root {
+  --font-display: 'Syne', Georgia, serif;
+  --font-ui: 'Figtree', 'Segoe UI', sans-serif;
+  --paper: #f3efe6;
+  --ink: #f3efe6;
+  --muted: #a8b0bc;
+  --faint: #6f7a88;
+  --line: rgba(243, 239, 230, 0.12);
+  --amber: #e8a54b;
+  --seafoam: #7ec8a3;
+  color-scheme: dark;
+  font-family: var(--font-ui);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: #0a1018;
+  color: var(--paper);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: rgba(232, 165, 75, 0.35);
+  color: #fff;
+}
