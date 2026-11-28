@@ -1,31 +1,36 @@
-export type SectionId =
-  | 'exordium'
-  | 'narratio'
-  | 'partitio'
-  | 'confirmatio'
-  | 'refutatio'
-  | 'peroratio'
+export type SegmentId =
+  | 'hook'
+  | 'frame'
+  | 'claims'
+  | 'receipts'
+  | 'counters'
+  | 'close'
 
-export interface OratorySectionMeta {
-  id: SectionId
-  latin: string
-  title: string
+export type PointStatus = 'open' | 'covered' | 'parked' | 'skipped'
+export type PointPriority = 'must' | 'support'
+
+export interface SegmentMeta {
+  id: SegmentId
+  label: string
   hint: string
 }
 
 export interface TalkingPoint {
   id: string
-  sectionId: SectionId
+  segmentId: SegmentId
   cue: string
+  detail?: string
   keywords: string[]
-  done: boolean
+  priority: PointPriority
+  status: PointStatus
 }
 
 export interface StructuredOutline {
   title: string
-  sections: OratorySectionMeta[]
+  segments: SegmentMeta[]
   points: TalkingPoint[]
-  source: 'heuristic' | 'llm'
+  targetMinutes: number
+  source: 'outline' | 'heuristic' | 'llm'
 }
 
 export type AppPhase = 'intake' | 'live'

@@ -4,8 +4,10 @@ import { SAMPLE_TITLE } from '../data/sampleScript'
 interface ScriptIntakeProps {
   title: string
   script: string
+  targetMinutes: number
   onTitleChange: (v: string) => void
   onScriptChange: (v: string) => void
+  onTargetChange: (v: number) => void
   onLoadSample: () => void
   onStructure: () => void
   structuring: boolean
@@ -14,13 +16,15 @@ interface ScriptIntakeProps {
 export function ScriptIntake({
   title,
   script,
+  targetMinutes,
   onTitleChange,
   onScriptChange,
+  onTargetChange,
   onLoadSample,
   onStructure,
   structuring,
 }: ScriptIntakeProps) {
-  const wordCount = script.trim() ? script.trim().split(/\s+/).length : 0
+  const lineCount = script.trim() ? script.trim().split(/\n/).filter(Boolean).length : 0
 
   return (
     <div className="intake">
@@ -31,7 +35,7 @@ export function ScriptIntake({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45 }}
         >
-          Live monologue desk
+          Live claim coverage desk
         </motion.p>
         <motion.h1
           className="brand"
@@ -47,7 +51,7 @@ export function ScriptIntake({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.12 }}
         >
-          Draft the monologue. Structure it Ciceronian. Speak from cues — not a teleprompter.
+          Load the claim stack. Cover points as you hit them. See what’s still open before you close.
         </motion.p>
         <motion.div
           className="hero-actions"
@@ -56,7 +60,7 @@ export function ScriptIntake({
           transition={{ duration: 0.45, delay: 0.2 }}
         >
           <button type="button" className="btn primary" onClick={onLoadSample}>
-            Load sample episode
+            Load sample rundown
           </button>
           <button
             type="button"
@@ -71,28 +75,40 @@ export function ScriptIntake({
         </motion.div>
       </header>
 
-      <section className="intake-editor" aria-label="Script intake">
-        <label className="field">
-          <span>Working title</span>
-          <input
-            value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
-            placeholder={SAMPLE_TITLE}
-            autoComplete="off"
-          />
-        </label>
+      <section className="intake-editor" aria-label="Claim intake">
+        <div className="intake-row">
+          <label className="field grow">
+            <span>Working title</span>
+            <input
+              value={title}
+              onChange={(e) => onTitleChange(e.target.value)}
+              placeholder={SAMPLE_TITLE}
+              autoComplete="off"
+            />
+          </label>
+          <label className="field target-field">
+            <span>Show length (min)</span>
+            <input
+              type="number"
+              min={5}
+              max={180}
+              value={targetMinutes}
+              onChange={(e) => onTargetChange(Number(e.target.value) || 20)}
+            />
+          </label>
+        </div>
         <label className="field grow">
-          <span>Monologue script</span>
+          <span>Claim rundown</span>
           <textarea
             value={script}
             onChange={(e) => onScriptChange(e.target.value)}
-            placeholder="Paste your full monologue here…"
+            placeholder={`# Hook\n- Cold open…\n\n# Claims\n- ! Must-hit thesis\n- Supporting point\n\nPrefix must-hits with ! — or paste a full script.`}
             spellCheck
           />
         </label>
         <div className="intake-bar">
           <p className="meta">
-            {wordCount > 0 ? `${wordCount} words` : 'Paste or load a sample'} · cues stay short on purpose
+            {lineCount > 0 ? `${lineCount} lines` : 'Paste bullets or a full script'} · `!` = must-hit
           </p>
           <button
             type="button"
@@ -100,14 +116,14 @@ export function ScriptIntake({
             disabled={!script.trim() || structuring}
             onClick={onStructure}
           >
-            {structuring ? 'Structuring…' : 'Structure talking points'}
+            {structuring ? 'Building board…' : 'Open live desk'}
           </button>
         </div>
       </section>
 
       <p className="intake-foot">
-        Classical pass: Exordium → Narratio → Partitio → Confirmatio → Refutatio → Peroratio. Runs on-device —
-        no API key required. Sample text is a fictional Libcast-style monologue ({SAMPLE_TITLE}).
+        Segments: Hook → Frame → Claims → Receipts → Counters → Close. Prefer a bullet rundown over a wall of
+        prose — you’ll track coverage in real time, not read a teleprompter. Sample: {SAMPLE_TITLE}.
       </p>
     </div>
   )
