@@ -106,8 +106,14 @@ export function useSpeechRecognition(): SpeechState {
     }
     rec.onerror = (event) => {
       if (event.error === 'aborted' || event.error === 'no-speech') return
-      if (event.error === 'not-allowed') {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setError('Microphone permission blocked. Allow mic access and try again.')
+        wantListen.current = false
+        setListening(false)
+        return
+      }
+      if (event.error === 'audio-capture') {
+        setError('No microphone available. Use Mark covered, or plug in a mic.')
         wantListen.current = false
         setListening(false)
         return
