@@ -1,5 +1,10 @@
-import { ORATORY_SECTIONS, SECTION_ORDER } from './oratory'
-import type { SectionId, StructuredOutline, TalkingPoint } from './types'
+import { SEGMENTS, SEGMENT_ORDER } from './segments'
+import type {
+  PointPriority,
+  SegmentId,
+  StructuredOutline,
+  TalkingPoint,
+} from './types'
 
 const STOPWORDS = new Set(
   `a an the and or but if then so as at by for from in into of on onto to with without
@@ -11,96 +16,62 @@ const STOPWORDS = new Set(
    after above below between through against until`.split(/\s+/),
 )
 
-const SECTION_CUES: Record<SectionId, string[]> = {
-  exordium: [
-    'welcome',
-    'tonight',
-    'friends',
-    'listen',
-    'ask',
-    'want',
-    'talk',
-    'quieter',
-    'louder',
-    'microphone',
-    'opening',
-  ],
-  narratio: [
-    'story',
-    'decade',
-    'pattern',
-    'platforms',
-    'consolidated',
-    'guidelines',
-    'shadow',
-    'learned',
-    'happened',
-    'first',
-    'then',
-    'history',
-  ],
-  partitio: [
-    'map',
-    'argument',
-    'claiming',
-    'claim',
-    'not claiming',
-    'sharper',
-    'roadmap',
-    'further',
-    'point is',
-    'three',
-    'two parts',
-  ],
-  confirmatio: [
+const SEGMENT_CUES: Record<SegmentId, string[]> = {
+  hook: ['welcome', 'tonight', 'friends', 'listen', 'open', 'cold', 'stake', 'want', 'talk'],
+  frame: ['map', 'argument', 'claiming', 'not claiming', 'frame', 'point is', 'roadmap', 'about'],
+  claims: ['claim', 'thesis', 'because', 'power', 'gatekeep', 'window', 'institutions', 'core'],
+  receipts: [
     'evidence',
     'consider',
-    'pandemic',
-    'scientists',
-    'crime',
-    'elections',
     'example',
     'watched',
-    'because',
-    'show',
-    'proof',
     'data',
+    'proof',
+    'pandemic',
+    'crime',
+    'elections',
+    'show',
   ],
-  refutatio: [
+  counters: [
     'counter',
     'people say',
     'others say',
+    'objection',
     'fine',
     'but when',
-    'objection',
-    'misinformation',
-    'civility',
+    'reply',
     'against',
     'temptation',
-    'reply',
   ],
-  peroratio: [
-    'where does',
-    'leave us',
-    'demand',
-    'support',
-    'defend',
-    'teach',
-    'close',
-    'liberty',
-    'thanks',
-    'next week',
-    'refuse',
-    'practice',
-  ],
+  close: ['leave us', 'demand', 'support', 'defend', 'teach', 'close', 'thanks', 'next week', 'refuse'],
 }
 
-function splitSentences(text: string): string[] {
-  return text
-    .replace(/\s+/g, ' ')
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 28)
+const HEADING_TO_SEGMENT: Record<string, SegmentId> = {
+  hook: 'hook',
+  open: 'hook',
+  opening: 'hook',
+  frame: 'frame',
+  roadmap: 'frame',
+  thesis: 'claims',
+  claim: 'claims',
+  claims: 'claims',
+  case: 'claims',
+  receipt: 'receipts',
+  receipts: 'receipts',
+  evidence: 'receipts',
+  proof: 'receipts',
+  counter: 'counters',
+  counters: 'counters',
+  rebuttal: 'counters',
+  close: 'close',
+  closer: 'close',
+  cta: 'close',
+  peroratio: 'close',
+  exordium: 'hook',
+  narratio: 'frame',
+  partitio: 'frame',
+  confirmatio: 'claims',
+  refutatio: 'counters',
 }
 
 function tokenize(text: string): string[] {
@@ -112,41 +83,45 @@ function tokenize(text: string): string[] {
     .filter((t) => t.length > 2 && !STOPWORDS.has(t))
 }
 
-/** Compress a sentence into a short speaking cue. */
-export function toCue(sentence: string, maxWords = 12): string {
+export function toCue(sentence: string, maxWords = 14): string {
   let s = sentence.replace(/\s+/g, ' ').trim()
   s = s.replace(/^(and|so|but|now|then|well|look|here|friends[, ]*)\s+/i, '')
-  // Prefer clause before em-dash or semicolon
   const cut = s.split(/[—;:]/)[0]?.trim() || s
   const words = cut.replace(/[.!?]+$/, '').split(/\s+/)
   if (words.length <= maxWords) return words.join(' ')
   return `${words.slice(0, maxWords).join(' ')}…`
 }
 
-function scoreSection(sentence: string, sectionId: SectionId, index: number, total: number): number {
+function splitSentences(text: string): string[] {
+  return text
+    .replace(/\s+/g, ' ')
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 28)
+}
+
+function scoreSegment(sentence: string, segmentId: SegmentId, index: number, total: number): number {
   const lower = sentence.toLowerCase()
   const tokens = new Set(tokenize(sentence))
   let score = 0
-  for (const cue of SECTION_CUES[sectionId]) {
+  for (const cue of SEGMENT_CUES[segmentId]) {
     if (cue.includes(' ')) {
       if (lower.includes(cue)) score += 3
     } else if (tokens.has(cue) || lower.includes(cue)) {
       score += 2
     }
   }
-  // Strong positional prior across the six classical parts
   const band = index / Math.max(total - 1, 1)
-  const expected = SECTION_ORDER.indexOf(sectionId) / (SECTION_ORDER.length - 1)
-  const proximity = 1 - Math.abs(band - expected)
-  score += proximity * 7
+  const expected = SEGMENT_ORDER.indexOf(segmentId) / (SEGMENT_ORDER.length - 1)
+  score += (1 - Math.abs(band - expected)) * 7
   return score
 }
 
-function assignSection(sentence: string, index: number, total: number): SectionId {
-  let best: SectionId = 'exordium'
+function assignSegment(sentence: string, index: number, total: number): SegmentId {
+  let best: SegmentId = 'hook'
   let bestScore = -Infinity
-  for (const id of SECTION_ORDER) {
-    const s = scoreSection(sentence, id, index, total)
+  for (const id of SEGMENT_ORDER) {
+    const s = scoreSegment(sentence, id, index, total)
     if (s > bestScore) {
       bestScore = s
       best = id
@@ -157,19 +132,134 @@ function assignSection(sentence: string, index: number, total: number): SectionI
 
 function extractTitle(script: string, fallback: string): string {
   const firstLine = script.split('\n').map((l) => l.trim()).find(Boolean) ?? ''
-  if (firstLine.length > 8 && firstLine.length < 90 && !/[.!?]$/.test(firstLine)) {
-    return firstLine
+  if (firstLine.length > 8 && firstLine.length < 90 && !/[.!?]$/.test(firstLine) && !/^[-*!]/.test(firstLine)) {
+    return firstLine.replace(/^#+\s*/, '')
   }
   return fallback
 }
 
-/**
- * Heuristic Ciceronian structuring — no API key required.
- * Splits into sentences, assigns classical sections, compresses to cues.
- */
-export function structureScript(
+function keywordsFrom(cue: string, detail?: string): string[] {
+  const keywords = tokenize(cue).slice(0, 8)
+  if (detail) {
+    for (const t of tokenize(detail)) {
+      if (keywords.length >= 12) break
+      if (!keywords.includes(t)) keywords.push(t)
+    }
+  }
+  return keywords
+}
+
+function looksLikeOutline(text: string): boolean {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  if (lines.length < 3) return false
+  const bulletish = lines.filter((l) =>
+    /^([-*!]|\d+[.)]|#{1,3}\s|\[.?\])/.test(l) || l.length < 110,
+  ).length
+  const longProse = lines.filter((l) => l.length > 140).length
+  return bulletish / lines.length >= 0.55 && longProse <= lines.length * 0.25
+}
+
+function parseHeadingSegment(line: string): SegmentId | null {
+  const cleaned = line
+    .replace(/^#+\s*/, '')
+    .replace(/[:：]\s*$/, '')
+    .trim()
+    .toLowerCase()
+  for (const [key, id] of Object.entries(HEADING_TO_SEGMENT)) {
+    if (cleaned === key || cleaned.startsWith(`${key} `) || cleaned.includes(key)) {
+      return id
+    }
+  }
+  return null
+}
+
+function parseOutlineLine(raw: string): { must: boolean; text: string } | null {
+  let line = raw.trim()
+  if (!line || /^#{1,3}\s/.test(line)) return null
+  // Strip list markers first so "! must-hit" after a dash still counts
+  line = line.replace(/^[-*•]\s+/, '').replace(/^\d+[.)]\s+/, '').trim()
+
+  let must = false
+  if (/^!\s+/.test(line) || /^!\s*/.test(line) && line.startsWith('!')) {
+    must = true
+    line = line.replace(/^!\s*/, '').trim()
+  }
+  if (/^\[!\]|^\(must\)/i.test(line)) {
+    must = true
+    line = line.replace(/^\[!\]\s*|^\(must\)\s*/i, '').trim()
+  }
+  // Only treat MUST as a marker when it leads the line (not mid-sentence "must host")
+  if (/^MUST\b[:\s-]*/i.test(line)) {
+    must = true
+    line = line.replace(/^MUST\b[:\s-]*/i, '').trim()
+  }
+  if (line.length < 3) return null
+  return { must, text: line }
+}
+
+function structureFromOutline(
   script: string,
-  options?: { title?: string },
+  options?: { title?: string; targetMinutes?: number },
+): StructuredOutline {
+  const lines = script.split('\n')
+  const title = options?.title?.trim() || extractTitle(script, 'Untitled monologue')
+  let segmentId: SegmentId = 'claims'
+  const points: TalkingPoint[] = []
+  let i = 0
+
+  for (const raw of lines) {
+    const trimmed = raw.trim()
+    if (!trimmed) continue
+    if (/^#{1,3}\s/.test(trimmed) || /^[A-Z][A-Za-z ]{2,24}:?\s*$/.test(trimmed)) {
+      const mapped = parseHeadingSegment(trimmed)
+      if (mapped) {
+        segmentId = mapped
+        continue
+      }
+    }
+    const parsed = parseOutlineLine(trimmed)
+    if (!parsed) continue
+    // Skip title-like first line if it matches title
+    if (i === 0 && parsed.text.toLowerCase() === title.toLowerCase()) {
+      i++
+      continue
+    }
+    // Keep outline cues whole — hosts wrote them short on purpose (don't split on :)
+    const words = parsed.text.replace(/\s+/g, ' ').trim().split(/\s+/)
+    const cue = words.length <= 18 ? words.join(' ') : `${words.slice(0, 18).join(' ')}…`
+    let priority: PointPriority = 'support'
+    if (parsed.must) priority = 'must'
+    else if (segmentId === 'claims' || segmentId === 'close') priority = 'must'
+
+    points.push({
+      id: `o-${i}`,
+      segmentId,
+      cue,
+      detail: parsed.text.length > cue.length + 4 ? parsed.text : undefined,
+      keywords: keywordsFrom(cue, parsed.text),
+      priority,
+      status: 'open',
+    })
+    i++
+  }
+
+  // Ensure at least a few must-hits exist
+  if (points.length > 0 && !points.some((p) => p.priority === 'must')) {
+    for (const p of points.slice(0, Math.min(4, points.length))) p.priority = 'must'
+  }
+
+  return {
+    title,
+    segments: SEGMENTS,
+    points,
+    targetMinutes: options?.targetMinutes ?? 20,
+    source: 'outline',
+  }
+}
+
+function structureFromProse(
+  script: string,
+  options?: { title?: string; targetMinutes?: number },
 ): StructuredOutline {
   const cleaned = script.trim()
   const sentences = splitSentences(cleaned)
@@ -178,86 +268,101 @@ export function structureScript(
   if (sentences.length === 0) {
     return {
       title,
-      sections: ORATORY_SECTIONS,
+      segments: SEGMENTS,
       points: [],
+      targetMinutes: options?.targetMinutes ?? 20,
       source: 'heuristic',
     }
   }
 
-  // Assign sections, then smooth so each section is contiguous-ish
   const raw = sentences.map((sentence, index) => ({
     sentence,
-    sectionId: assignSection(sentence, index, sentences.length),
+    segmentId: assignSegment(sentence, index, sentences.length),
   }))
 
-  // Light smoothing: if a singleton section sits between neighbors of the same id, flip it
   for (let i = 1; i < raw.length - 1; i++) {
-    if (raw[i - 1].sectionId === raw[i + 1].sectionId && raw[i].sectionId !== raw[i - 1].sectionId) {
-      raw[i].sectionId = raw[i - 1].sectionId
+    if (raw[i - 1].segmentId === raw[i + 1].segmentId && raw[i].segmentId !== raw[i - 1].segmentId) {
+      raw[i].segmentId = raw[i - 1].segmentId
     }
   }
 
-  // Ensure every classical section appears at least once when we have enough sentences
   if (sentences.length >= 8) {
-    const present = new Set(raw.map((r) => r.sectionId))
-    for (const id of SECTION_ORDER) {
+    const present = new Set(raw.map((r) => r.segmentId))
+    for (const id of SEGMENT_ORDER) {
       if (present.has(id)) continue
-      const targetBand = SECTION_ORDER.indexOf(id) / (SECTION_ORDER.length - 1)
-      const idx = Math.min(
-        raw.length - 1,
-        Math.max(0, Math.round(targetBand * (raw.length - 1))),
-      )
-      raw[idx].sectionId = id
+      const targetBand = SEGMENT_ORDER.indexOf(id) / (SEGMENT_ORDER.length - 1)
+      const idx = Math.min(raw.length - 1, Math.max(0, Math.round(targetBand * (raw.length - 1))))
+      raw[idx].segmentId = id
       present.add(id)
     }
   }
 
-  // Deduplicate near-identical cues; keep density reasonable per section
   const points: TalkingPoint[] = []
   const seenCues = new Set<string>()
-  const perSectionCount: Partial<Record<SectionId, number>> = {}
+  const perSeg: Partial<Record<SegmentId, number>> = {}
 
   for (let i = 0; i < raw.length; i++) {
-    const { sentence, sectionId } = raw[i]
+    const { sentence, segmentId } = raw[i]
     const cue = toCue(sentence)
     const key = cue.toLowerCase()
     if (seenCues.has(key)) continue
-    const count = perSectionCount[sectionId] ?? 0
-    // Cap density so the tablet stays scannable
+    const count = perSeg[segmentId] ?? 0
     if (count >= 5 && sentences.length > 18) continue
     seenCues.add(key)
-    perSectionCount[sectionId] = count + 1
-    const keywords = tokenize(cue).slice(0, 8)
-    // Boost with a few content words from the full sentence
-    for (const t of tokenize(sentence)) {
-      if (keywords.length >= 12) break
-      if (!keywords.includes(t)) keywords.push(t)
-    }
+    perSeg[segmentId] = count + 1
+
+    const priority: PointPriority =
+      segmentId === 'claims' || segmentId === 'close' || (segmentId === 'counters' && count < 2)
+        ? 'must'
+        : 'support'
+
     points.push({
-      id: `p-${i}-${sectionId}`,
-      sectionId,
+      id: `p-${i}-${segmentId}`,
+      segmentId,
       cue,
-      keywords,
-      done: false,
+      detail: sentence,
+      keywords: keywordsFrom(cue, sentence),
+      priority,
+      status: 'open',
     })
   }
 
   return {
     title,
-    sections: ORATORY_SECTIONS,
+    segments: SEGMENTS,
     points,
+    targetMinutes: options?.targetMinutes ?? 20,
     source: 'heuristic',
   }
 }
 
-/** Optional LLM path — unused without a key; kept for graceful extension. */
+/**
+ * Build a live claim board from an outline (preferred) or prose monologue.
+ * Outline tips: headings Hook/Frame/Claims/… ; prefix must-hits with `!` or `MUST`.
+ */
+export function structureScript(
+  script: string,
+  options?: { title?: string; targetMinutes?: number },
+): StructuredOutline {
+  const cleaned = script.trim()
+  if (!cleaned) {
+    return {
+      title: options?.title?.trim() || 'Untitled monologue',
+      segments: SEGMENTS,
+      points: [],
+      targetMinutes: options?.targetMinutes ?? 20,
+      source: 'outline',
+    }
+  }
+  if (looksLikeOutline(cleaned)) return structureFromOutline(cleaned, options)
+  return structureFromProse(cleaned, options)
+}
+
 export async function structureScriptWithLlm(
   script: string,
   apiKey?: string,
 ): Promise<StructuredOutline | null> {
   if (!apiKey) return null
-  // Intentionally unimplemented in the offline-first build.
-  // Callers should fall back to structureScript().
   void script
   return null
 }

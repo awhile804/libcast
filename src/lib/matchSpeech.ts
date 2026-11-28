@@ -26,13 +26,9 @@ export function spokenTokens(text: string): string[] {
 
 function stemish(word: string): string {
   if (word.length <= 4) return word
-  return word.replace(/(ing|ed|es|s)$/,'')
+  return word.replace(/(ing|ed|es|s)$/, '')
 }
 
-/**
- * Score how well recent speech covers a talking point.
- * Keyword overlap + soft stemming — robust to paraphrase, not exact string match.
- */
 export function scorePointCoverage(point: TalkingPoint, recentSpeech: string): number {
   const spoken = new Set(spokenTokens(recentSpeech).map(stemish))
   if (spoken.size === 0) return 0
@@ -47,7 +43,6 @@ export function scorePointCoverage(point: TalkingPoint, recentSpeech: string): n
   for (const k of keys) {
     if (spoken.has(k)) hits += 1
     else {
-      // Soft contains for longer stems
       for (const s of spoken) {
         if (s.length > 4 && k.length > 4 && (s.includes(k) || k.includes(s))) {
           hits += 0.7
@@ -57,7 +52,6 @@ export function scorePointCoverage(point: TalkingPoint, recentSpeech: string): n
     }
   }
   const ratio = hits / keys.length
-  // Bonus if several distinctive keywords land together
   const distinctive = keys.filter((k) => k.length >= 5)
   let distinctiveHits = 0
   for (const k of distinctive) {
@@ -81,31 +75,38 @@ function overlapRatio(a: string[], spoken: Set<string>): number {
 export interface MatchResult {
   pointId: string | null
   score: number
-  /** Prefer completing the current (first incomplete) point when close enough. */
   reason: 'current' | 'lookahead' | 'none'
 }
 
 /**
- * Decide whether speech should auto-advance a remaining point.
- * Biases toward the current point; allows mild lookahead for natural speech order.
+ * Conservative auto-cover: bias current open point; higher bar for lookahead.
+ * Never touches parked/skipped/covered.
  */
 export function matchSpokenToPoints(
   points: TalkingPoint[],
   recentSpeech: string,
-  options?: { threshold?: number; lookahead?: number },
+  options?: { threshold?: number; lookahead?: number; focusId?: string | null },
 ): MatchResult {
-  const threshold = options?.threshold ?? 0.42
-  const lookahead = options?.lookahead ?? 3
-  const remaining = points.filter((p) => !p.done)
-  if (remaining.length === 0 || !recentSpeech.trim()) {
+  const threshold = options?.threshold ?? 0.52
+  const lookahead = options?.lookahead ?? 2
+  const open = points.filter((p) => p.status === 'open')
+  if (open.length === 0 || !recentSpeech.trim()) {
     return { pointId: null, score: 0, reason: 'none' }
   }
 
-  const window = remaining.slice(0, lookahead)
+  let ordered = open
+  if (options?.focusId) {
+    const focusIdx = open.findIndex((p) => p.id === options.focusId)
+    if (focusIdx > 0) {
+      ordered = [open[focusIdx], ...open.slice(0, focusIdx), ...open.slice(focusIdx + 1)]
+    }
+  }
+
+  const window = ordered.slice(0, lookahead)
   const scored = window.map((p, idx) => ({
     point: p,
     idx,
-    score: scorePointCoverage(p, recentSpeech) * (idx === 0 ? 1.15 : 1 - idx * 0.08),
+    score: scorePointCoverage(p, recentSpeech) * (idx === 0 ? 1.2 : 1 - idx * 0.1),
   }))
 
   scored.sort((a, b) => b.score - a.score)
@@ -114,10 +115,9 @@ export function matchSpokenToPoints(
     return { pointId: null, score: top?.score ?? 0, reason: 'none' }
   }
 
-  // Require a slightly higher bar for skipping ahead
-  if (top.idx > 0 && top.score < threshold + 0.12) {
+  if (top.idx > 0 && top.score < threshold + 0.15) {
     const current = scored.find((s) => s.idx === 0)
-    if (current && current.score >= threshold * 0.85) {
+    if (current && current.score >= threshold * 0.9) {
       return { pointId: current.point.id, score: current.score, reason: 'current' }
     }
     return { pointId: null, score: top.score, reason: 'none' }
